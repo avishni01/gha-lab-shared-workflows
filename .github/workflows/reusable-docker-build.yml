@@ -1,0 +1,47 @@
+name: Reusable Docker Build
+
+on:
+  workflow_call:
+    inputs:
+      image-name:
+        description: Local Docker image name.
+        required: true
+        type: string
+      dockerfile-path:
+        description: Path to Dockerfile.
+        required: false
+        type: string
+        default: Dockerfile
+      context:
+        description: Docker build context.
+        required: false
+        type: string
+        default: .
+      push:
+        description: Reserved for future registry push practice.
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  docker-build:
+    name: Reusable Docker build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Refuse push in training workflow
+        if: inputs.push
+        run: |
+          echo "This reusable workflow does not push images by default."
+          echo "Add registry authentication and explicit push logic as a later exercise."
+          exit 1
+
+      - name: Build image
+        run: docker build -t "${{ inputs.image-name }}:${{ github.sha }}" -f "${{ inputs.dockerfile-path }}" "${{ inputs.context }}"
+
+      - name: List image
+        run: docker images "${{ inputs.image-name }}"
+

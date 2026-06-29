@@ -1,0 +1,52 @@
+name: Reusable Python CI
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: Python version to install.
+        required: false
+        type: string
+        default: "3.12"
+      test-command:
+        description: Command that runs tests.
+        required: false
+        type: string
+        default: pytest
+    outputs:
+      build-status:
+        description: Simple status string for downstream jobs.
+        value: ${{ jobs.python-ci.outputs.build-status }}
+
+jobs:
+  python-ci:
+    name: Reusable Python CI
+    runs-on: ubuntu-latest
+    outputs:
+      build-status: ${{ steps.status.outputs.build-status }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          if [ -f requirements-dev.txt ]; then
+            pip install -r requirements-dev.txt
+          else
+            pip install -r requirements.txt
+          fi
+
+      - name: Run tests
+        run: ${{ inputs.test-command }}
+
+      - name: Set output
+        id: status
+        run: echo "build-status=passed" >> "$GITHUB_OUTPUT"
+
